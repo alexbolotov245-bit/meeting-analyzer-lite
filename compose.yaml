@@ -1,0 +1,47 @@
+services:
+  media:
+    build: .
+    command: uvicorn services.media.main:app --host 0.0.0.0 --port 8000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+    restart: unless-stopped
+  speech:
+    build: .
+    command: uvicorn services.speech.main:app --host 0.0.0.0 --port 8000
+    env_file: .env
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+    restart: unless-stopped
+  analysis:
+    build: .
+    command: uvicorn services.analysis.main:app --host 0.0.0.0 --port 8000
+    env_file: .env
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+    restart: unless-stopped
+  web:
+    build: .
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports: ["127.0.0.1:8088:8000"]
+    environment:
+      MEDIA_URL: http://media:8000
+      SPEECH_URL: http://speech:8000
+      ANALYSIS_URL: http://analysis:8000
+      DATA_DIR: /data
+    volumes: ["./local-data/meetings:/data"]
+    depends_on: [media, speech, analysis]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+    restart: unless-stopped
